@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gabriel Glicemias</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#1a0b2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Gabriel Glicemias">
+    
+    <!-- Fonte e Chart.js -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-body: #0f0518;
+            --bg-card: rgba(46, 2, 73, 0.6);
+            --bg-input: rgba(255, 255, 255, 0.1);
+            --primary: #ff00cc; 
+            --secondary: #9d00ff;
+            --text-main: #ffffff;
+            --text-muted: #bfa3d4;
+            --danger: #ff4757;
+            --warning: #ffa502;
+            --success: #2ed573;
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: radial-gradient(circle at 10% 20%, rgba(157, 0, 255, 0.15) 0%, transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: var(--glass-border);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .tabs-container { display: flex; justify-content: center; margin-bottom: 20px; padding: 0 20px; }
+        .tab-btn {
+            flex: 1; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-muted); font-size: 1rem; font-weight: 600; cursor: pointer; text-align: center;
+        }
+        .tab-btn:first-child { border-radius: 12px 0 0 12px; }
+        .tab-btn:last-child { border-radius: 0 12px 12px 0; }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 0 15px rgba(255, 0, 204, 0.4); }
+
+        #login-screen { position: fixed; inset: 0; background: var(--bg-body); z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .login-card { width: 100%; max-width: 340px; text-align: center; background: rgba(255,255,255,0.05); }
+        input { width: 100%; padding: 14px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white; font-size: 1rem; margin-bottom: 15px; outline: none; }
+        #login-msg { color: var(--danger); font-size: 0.9rem; margin-bottom: 10px; min-height: 20px; }
+        .btn-main { background: linear-gradient(90deg, var(--secondary), var(--primary)); border: none; width: 100%; padding: 16px; border-radius: 12px; color: white; font-size: 1.1rem; font-weight: 800; cursor: pointer; }
+
+        #app { display: none; max-width: 700px; margin: 0 auto; padding: 0 20px; }
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+
+        .main-display { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: linear-gradient(135deg, rgba(46, 2, 73, 0.8), rgba(26, 11, 46, 0.9)); border: 1px solid rgba(255, 0, 204, 0.2); }
+        .glucose-big { font-size: 4.5rem; font-weight: 800; line-height: 1; margin: 10px 0; text-shadow: 0 0 30px var(--glow-color, rgba(255,255,255,0.1)); transition: color 0.3s ease; }
+        .arrow-wrapper { font-size: 3rem; margin: 5px 0; }
+        .status-badge { font-size: 0.8rem; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; background: rgba(255,255,255,0.1); margin-top: 5px; }
+
+        .connector-area { background: rgba(0,0,0,0.3); border-radius: 15px; padding: 15px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 15px; }
+        .connector-info { flex: 1; }
+        .connector-title { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px; }
+        .connector-arrow { font-size: 1.5rem; }
+        .connector-chart { height: 80px; width: 100%; max-width: 200px; }
+
+        .chart-container { position: relative; height: 300px; width: 100%; margin-top: 20px; }
+
+        .header-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        select { background: var(--bg-input); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 10px; outline: none; cursor: pointer; }
+        .table-wrapper { overflow-x: auto; border-radius: 12px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 650px; }
+        th { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; padding: 10px 5px; text-align: center; background: rgba(0,0,0,0.2); position: sticky; top: 0; }
+        td { padding: 5px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        td input { width: 100%; padding: 8px 4px; text-align: center; margin: 0; background: transparent; border: 1px solid transparent; border-radius: 6px; font-size: 0.95rem; }
+        td input:focus { background: rgba(0,0,0,0.5); border-color: var(--primary); }
+        
+        .cell-high { background: rgba(255, 71, 87, 0.15); }
+        .cell-low { background: rgba(255, 165, 2, 0.15); }
+        .cell-ok { background: rgba(46, 213, 115, 0.1); }
+
+        #install-btn {
+            position: fixed; bottom: 20px; right: 20px;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            border: none; padding: 12px 20px; border-radius: 50px;
+            color: white; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            cursor: pointer; z-index: 1000; display: none;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-10px);} 60% {transform: translateY(-5px);} }
+    </style>
+</head>
+<body>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen">
+        <div class="login-card glass-card">
+            <div style="font-size: 3rem; margin-bottom: 10px;">💜</div>
+            <h2 style="margin-bottom: 5px;">Gabriel Glicemias</h2>
+            <p style="margin-bottom: 30px; font-size: 0.9rem;">Acesso Rápido</p>
+            <div id="login-msg"></div>
+            <input type="text" id="user" placeholder="Nome (Qualquer um)">
+            <input type="password" id="pass" placeholder="Senha (Qualquer uma)">
+            <button class="btn-main" onclick="app.login()">ENTRAR AGORA</button>
+        </div>
+    </div>
+
+    <!-- APP PRINCIPAL -->
+    <div id="app">
+        <nav class="tabs-container">
+            <button class="tab-btn active" onclick="app.switchTab('chart')" id="btn-chart">📈 Gráfico</button>
+            <button class="tab-btn" onclick="app.switchTab('map')" id="btn-map">📝 Anotações</button>
+        </nav>
+
+        <!-- ABA GRÁFICO -->
+        <div id="tab-chart" class="tab-content active">
+            <section class="glucose-container" style="display:flex; gap:20px; flex-direction:column;">
+                <section class="glass-card main-display">
+                    <div class="arrow-wrapper" id="display-arrow">➖</div>
+                    <div class="glucose-big" id="display-value">---</div>
+                    <div class="status-badge" id="display-status">Aguardando...</div>
+                </section>
+
+                <div class="connector-area">
+                    <div class="connector-info">
+                        <div class="connector-title">Tendência Imediata</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Base 100 → Atual</div>
+                    </div>
+                    <div class="connector-arrow" id="mini-arrow-display">➖</div>
+                    <div class="connector-chart"><canvas id="miniChart"></canvas></div>
+                </div>
+
+                <section class="glass-card">
+                    <div style="margin-bottom: 10px;"><small style="color:var(--text-muted)">HISTÓRICO MENSAL</small></div>
+                    <div class="chart-container"><canvas id="mainChart"></canvas></div>
+                </section>
+            </section>
+        </div>
+
+        <!-- ABA ANOTAÇÕES -->
+        <div id="tab-map" class="tab-content">
+            <section class="glass-card" style="padding: 15px;">
+                <div class="header-controls">
+                    <h3>Mapa Glicêmico</h3>
+                    <select id="monthSelect" onchange="app.changeMonth(this.value)">
+                        <option value="Janeiro">Janeiro</option>
+                        <option value="Fevereiro">Fevereiro</option>
+                        <option value="Março">Março</option>
+                        <option value="Abril">Abril</option>
+                        <option value="Maio">Maio</option>
+                        <option value="Junho">Junho</option>
+                        <option value="Julho">Julho</option>
+                        <option value="Agosto">Agosto</option>
+                        <option value="Setembro">Setembro</option>
+                        <option value="Outubro">Outubro</option>
+                        <option value="Novembro">Novembro</option>
+                        <option value="Dezembro">Dezembro</option>
+                    </select>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="border-radius: 10px 0 0 0;">Dia</th>
+                                <th>Jejum</th>
+                                <th>Pré Alm.</th>
+                                <th>Pós Alm.</th>
+                                <th>Pré Jan.</th>
+                                <th>Pós Jan.</th>
+                                <th>Dormir</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <button id="install-btn" onclick="app.installPWA()">📲 Instalar App</button>
+
+    <script>
+        // --- 1. MANIFESTO PWA (Nome e Ícone) ---
+        const manifest = {
+            name: "Gabriel Glicemias",
+            short_name: "Glicemias",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#0f0518",
+            theme_color: "#1a0b2e",
+            icons: [
+                { src: "https://cdn-icons-png.flaticon.com/512/2583/2583344.png", sizes: "192x192", type: "image/png" }, // Ícone de coração roxo
+                { src: "https://cdn-icons-png.flaticon.com/512/2583/2583344.png", sizes: "512x512", type: "image/png" }
+            ]
+        };
+        const stringManifest = JSON.stringify(manifest);
+        const blob = new Blob([stringManifest], {type: 'application/json'});
+        const manifestURL = URL.createObjectURL(blob);
+        
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+
+        // --- 2. SERVICE WORKER (OFFLINE) ---
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                const CACHE_NAME = 'glicemia-v3';
+                self.addEventListener('install', (e) => {
+                    e.waitUntil(
+                        caches.open(CACHE_NAME).then((cache) => {
+                            return cache.addAll(['./', 'https://cdn.jsdelivr.net/npm/chart.js']);
+                        })
+                    );
+                });
+                self.addEventListener('fetch', (e) => {
+                    e.respondWith(
+                        caches.match(e.request).then((response) => response || fetch(e.request))
+                    );
+                });
+            `;
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+
+        // --- 3. LÓGICA DO APP ---
+        const app = {
+            currentMonth: "Janeiro",
+            mainChart: null,
+            miniChart: null,
+            db: {}, 
+            deferredPrompt: null,
+
+            init: function() {
+                this.loadData();
+                this.checkSession();
+                this.setupPWAInstall();
+            },
+
+            loadData: function() {
+                const saved = localStorage.getItem('glicemia_db_final');
+                if(saved) {
+                    this.db = JSON.parse(saved);
+                } else {
+                    this.createEmptyDB();
+                }
+            },
+
+            createEmptyDB: function() {
+                const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+                meses.forEach(m => {
+                    this.db[m] = {};
+                    for(let i=1; i<=31; i++) {
+                        this.db[m][i] = { j:'', pa:'', pda:'', pj:'', pdj:'', d:'' };
+                    }
+                });
+                this.saveData();
+            },
+
+            saveData: function() {
+                localStorage.setItem('glicemia_db_final', JSON.stringify(this.db));
+            },
+
+            checkSession: function() {
+                if(sessionStorage.getItem('isLoggedIn') === 'true') {
+                    this.showApp();
+                }
+            },
+
+            login: function() {
+                const u = document.getElementById('user').value.trim();
+                const p = document.getElementById('pass').value.trim();
+                const msgEl = document.getElementById('login-msg');
+
+                if(true) { 
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    sessionStorage.setItem('userName', u || "Gabriel");
+                    this.showApp();
+                } 
+            },
+
+            setupPWAInstall: function() {
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    this.deferredPrompt = e;
+                    const installBtn = document.getElementById('install-btn');
+                    installBtn.style.display = 'block';
+                });
+            },
+
+            installPWA: function() {
+                if(this.deferredPrompt) {
+                    this.deferredPrompt.prompt();
+                    this.deferredPrompt.userChoice.then((choiceResult) => {
+                        if(choiceResult.outcome === 'accepted') {
+                            document.getElementById('install-btn').style.display = 'none';
+                        }
+                        this.deferredPrompt = null;
+                    });
+                }
+            },
+
+            showApp: function() {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app').style.display = 'block';
+                const d = new Date();
+                const mesAtual = d.toLocaleString('pt-BR', { month: 'long' });
+                const mesFormatado = mesAtual.charAt(0).toUpperCase() + mesAtual.slice(1);
+                const select = document.getElementById('monthSelect');
+                if(Array.from(select.options).some(o => o.value === mesFormatado)) {
+                    select.value = mesFormatado;
+                    this.currentMonth = mesFormatado;
+                }
+                this.renderTable();
+                this.initMainChart();
+                this.initMiniChart(); 
+                this.updateDashboard();
+            },
+
+            switchTab: function(tabName) {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(`btn-${tabName}`).classList.add('active');
+                document.getElementById(`tab-${tabName}`).classList.add('active');
+                setTimeout(() => { if(this.mainChart) this.mainChart.resize(); if(this.miniChart) this.miniChart.resize(); }, 50);
+            },
+
+            changeMonth: function(newMonth) {
+                this.currentMonth = newMonth;
+                this.renderTable();
+                this.updateDashboard();
+            },
+
+            renderTable: function() {
+                const tbody = document.getElementById('table-body');
+                tbody.innerHTML = '';
+                const monthData = this.db[this.currentMonth];
+
+                for(let i=1; i<=31; i++) {
+                    const dayData = monthData[i];
+                    const row = document.createElement('tr');
+                    const tdDia = document.createElement('td');
+                    tdDia.innerHTML = `<span style="color:var(--primary); font-weight:bold;">${i}</span>`;
+                    row.appendChild(tdDia);
+                    const fields = ['j', 'pa', 'pda', 'pj', 'pdj', 'd'];
+                    
+                    fields.forEach(f => {
+                        const td = document.createElement('td');
+                        const input = document.createElement('input');
+                        input.type = 'number';
+                        input.value = dayData[f];
+                        this.applyColor(td, dayData[f]);
+                        
+                        input.addEventListener('input', (e) => {
+                            const val = e.target.value;
+                            dayData[f] = val;
+                            this.applyColor(td, val);
+                            this.saveData(); // Salva tudo
+                            this.updateDashboard();
+                        });
+                        td.appendChild(input);
+                        row.appendChild(td);
+                    });
+                    tbody.appendChild(row);
+                }
+            },
+
+            applyColor: function(cell, val) {
+                cell.className = '';
+                const num = parseInt(val);
+                if(isNaN(num) || val === '') return;
+                if(num < 70) cell.classList.add('cell-low');
+                else if(num > 140) cell.classList.add('cell-high');
+                else cell.classList.add('cell-ok');
+            },
+
+            getChartData: function() {
+                const labels = [];
+                const dataPoints = [];
+                const monthData = this.db[this.currentMonth];
+
+                for(let i=1; i<=31; i++) {
+                    labels.push(i);
+                    const day = monthData[i];
+                    const values = Object.values(day).filter(v => v && v !== '').map(Number);
+                    if(values.length > 0) {
+                        const sum = values.reduce((a, b) => a + b, 0);
+                        dataPoints.push(Math.round(sum / values.length));
+                    } else {
+                        dataPoints.push(null);
+                    }
+                }
+                return { labels, dataPoints };
+            },
+
+            getLastInput: function() {
+                const monthData = this.db[this.currentMonth];
+                for(let i=31; i>=1; i--) {
+                    const day = monthData[i];
+                    const fields = ['d', 'pdj', 'pj', 'pda', 'pa', 'j'];
+                    for(let f of fields) {
+                        if(day[f] && day[f] !== '') return parseInt(day[f]);
+                    }
+                }
+                return null;
+            },
+
+            updateDashboard: function() {
+                const lastVal = this.getLastInput();
+
+                const valEl = document.getElementById('display-value');
+                const arrEl = document.getElementById('display-arrow');
+                const stEl = document.getElementById('display-status');
+                
+                if(lastVal === null) {
+                    valEl.innerText = "---"; arrEl.innerText = "➖"; stEl.innerText = "Sem dados";
+                    valEl.style.color = "var(--text-muted)";
+                } else {
+                    valEl.innerText = lastVal;
+                    let color, arrow, status;
+                    if(lastVal < 70) { color = 'var(--warning)'; arrow = '⬇️'; status = 'Baixa'; }
+                    else if (lastVal > 140) { color = 'var(--danger)'; arrow = '⬆️'; status = 'Alta'; }
+                    else { color = 'var(--success)'; arrow = '➖'; status = 'Na Meta'; }
+                    valEl.style.color = color; arrEl.innerText = arrow; stEl.innerText = status;
+                    stEl.style.color = color;
+                }
+
+                if(this.miniChart) {
+                    const start = 100;
+                    const end = (lastVal !== null) ? lastVal : 100;
+                    this.miniChart.data.datasets[0].data = [start, end];
+                    if(end < start) this.miniChart.data.datasets[0].borderColor = 'var(--warning)'; 
+                    else if(end > start) this.miniChart.data.datasets[0].borderColor = 'var(--danger)'; 
+                    else this.miniChart.data.datasets[0].borderColor = 'var(--success)'; 
+
+                    const miniArrowEl = document.getElementById('mini-arrow-display');
+                    if(end < start) miniArrowEl.innerText = "⬇️";
+                    else if(end > start) miniArrowEl.innerText = "⬆️";
+                    else miniArrowEl.innerText = "➖";
+
+                    this.miniChart.update('none');
+                }
+
+                if(this.mainChart) {
+                    const chartData = this.getChartData();
+                    this.mainChart.data.labels = chartData.labels;
+                    this.mainChart.data.datasets[0].data = chartData.dataPoints;
+                    this.mainChart.update('none');
+                }
+            },
+
+            initMainChart: function() {
+                const ctx = document.getElementById('mainChart').getContext('2d');
+                const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+                gradient.addColorStop(0, 'rgba(255, 0, 204, 0.5)');
+                gradient.addColorStop(1, 'rgba(255, 0, 204, 0.0)');
+
+                this.mainChart = new Chart(ctx, {
+                    type: 'line',
+                    data: { 
+                        labels: [], 
+                        datasets: [{ 
+                            label: 'Glicemia', 
+                            data: [], 
+                            borderColor: '#ff00cc', 
+                            backgroundColor: gradient, 
+                            borderWidth: 2, 
+                            pointBackgroundColor: '#fff', 
+                            pointBorderColor: '#ff00cc', 
+                            pointRadius: 3, 
+                            fill: true, 
+                            tension: 0.3,
+                            spanGaps: true
+                        }] 
+                    },
+                    options: {
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
+                        scales: {
+                            y: { min: 10, max: 690, grid: { color: 'rgba(255, 255, 255, 0.2)', lineWidth: 1, drawBorder: false }, ticks: { color: '#bfa3d4', maxTicksLimit: 5 } },
+                            x: { grid: { display: false }, ticks: { color: '#bfa3d4' } }
+                        }
+                    }
+                });
+            },
+
+            initMiniChart: function() {
+                const ctx = document.getElementById('miniChart').getContext('2d');
+                this.miniChart = new Chart(ctx, {
+                    type: 'line',
+                    data: { labels: ['Base', 'Atual'], datasets: [{ data: [100, 100], borderColor: '#fff', borderWidth: 3, pointBackgroundColor: '#fff', pointBorderColor: '#9d00ff', pointRadius: [4, 6], pointHoverRadius: 6, fill: false, tension: 0.3 }] },
+                    options: {
+                        responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                        animation: { duration: 500 },
+                        scales: { y: { min: 0, max: 200, grid: { color: 'rgba(255,255,255,0.1)', drawBorder: false }, ticks: { display: false } }, x: { grid: { display: false }, ticks: { display: false } } }
+                    }
+                });
+            }
+        };
+
+        // CSS Shake
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `@keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }`;
+        document.head.appendChild(styleSheet);
+
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
